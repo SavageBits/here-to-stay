@@ -1,5 +1,31 @@
 import { describe, expect, it } from 'vitest'
-import { timestampToLocalDate, today, toDateISO } from './dates'
+import { addDays, startOfWeekISO, timestampToLocalDate, today, toDateISO } from './dates'
+
+/** Weeks run Monday–Sunday so weight history groupings stay stable. */
+describe('startOfWeekISO', () => {
+  it('returns the Monday on or before the date', () => {
+    expect(startOfWeekISO('2026-11-11')).toBe('2026-11-09') // Wed → Mon
+    expect(startOfWeekISO('2026-11-08')).toBe('2026-11-02') // Sun → prior Mon
+  })
+
+  it('is a no-op on a Monday', () => {
+    expect(startOfWeekISO('2026-11-09')).toBe('2026-11-09')
+  })
+
+  it('crosses a month boundary', () => {
+    expect(startOfWeekISO('2026-08-01')).toBe('2026-07-27') // Sat → prior Mon
+  })
+})
+
+describe('addDays', () => {
+  it('moves forward across a month boundary', () => {
+    expect(addDays('2026-10-29', 6)).toBe('2026-11-04')
+  })
+
+  it('round-trips a Monday to its Sunday', () => {
+    expect(addDays(startOfWeekISO('2026-11-11'), 6)).toBe('2026-11-15')
+  })
+})
 
 /**
  * timestampToLocalDate must return the LOCAL calendar date, not the UTC date.

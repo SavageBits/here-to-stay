@@ -8,11 +8,9 @@ import { Link } from 'react-router-dom'
 import { NumberField } from '../../components/NumberField'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { today } from '../../lib/dates'
-import {
-  deleteWeight,
-  updateWeight,
-  upsertWeight,
-} from '../../data/repositories/weightRepo'
+import { deleteWeight, updateWeight, upsertWeight } from '../../data/repositories/weightRepo'
+import { groupWeightHistory } from '../../domain/weightHistory'
+import type { WeightEntry } from '../../domain/entities'
 import { useAllWeights, useWeightSummary } from './useWeights'
 import { DIRECTION_ICON, DIRECTION_LABEL, fmtDelta, fmtWeight } from './format'
 
@@ -25,6 +23,10 @@ export function WeightScreen() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editWeight, setEditWeight] = useState<number | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
+  // Weeks are collapsed by default; only the ones opened here are expanded.
+  const [openWeeks, setOpenWeeks] = useState<string[]>([])
+
+  const groups = entries ? groupWeightHistory(entries, today()) : []
 
   // Most recent weight, used only as a placeholder hint — never auto-saved
   // (PRD §5.1).
@@ -98,64 +100,76 @@ export function WeightScreen() {
         </button>
       </div>
 
-      {/* History list */}
+      {/* History list: the current week day-by-day, older weeks collapsed. */}
       <h2 className="section-title">History</h2>
       {entries && entries.length === 0 && <p className="muted">No weigh-ins yet.</p>}
       <ul className="weight-list">
-        {entries
-          ?.slice()
-          .reverse()
-          .map((e) => (
-            <li key={e.id} className="weight-row card">
-              <span className="weight-row__date">{e.date}</span>
-              {editingId === e.id ? (
-                <span className="weight-row__edit">
-                  <NumberField
-                    value={editWeight}
-                    onChange={setEditWeight}
-                    step={0.1}
-                    suffix="lb"
-                    ariaLabel={`Edit weight for ${e.date}`}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn--primary"
-                    onClick={() => handleSaveEdit(e.id)}
-                  >
-                    Save
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn--ghost"
-                    onClick={() => setEditingId(null)}
-                  >
-                    Cancel
-                  </button>
+        {groups.map((group) => {
+          if (group.kind === 'day') {
+            return (
+              <li key={group.entry.id}>
+                <WeightRow
+                  entry={group.entry}
+                  editing={editingId === group.entry.id}
+                  editWeight={editWeight}
+                  onEditWeightChange={setEditWeight}
+                  onStartEdit={() => {
+                    setEditingId(group.entry.id)
+                    setEditWeight(group.entry.weight)
+                  }}
+                  onSaveEdit={() => handleSaveEdit(group.entry.id)}
+                  onCancelEdit={() => setEditingId(null)}
+                  onDelete={() => setDeleteId(group.entry.id)}
+                />
+              </li>
+            )
+          }
+
+          const open = openWeeks.includes(group.start)
+          return (
+            <li key={group.start}>
+              <button
+                type="button"
+                className="weight-week card"
+                aria-expanded={open}
+                onClick={() =>
+                  setOpenWeeks((weeks) =>
+                    open ? weeks.filter((w) => w !== group.start) : [...weeks, group.start],
+                  )
+                }
+              >
+                <span className="weight-row__date">Week of {group.start}</span>
+                <span className="weight-week__summary">
+                  <span className="weight-row__weight">{fmtWeight(group.average)} avg</span>
+                  <span className="weight-week__chevron" aria-hidden>
+                    {open ? '⌄' : '›'}
+                  </span>
                 </span>
-              ) : (
-                <span className="weight-row__actions">
-                  <span className="weight-row__weight">{fmtWeight(e.weight)} lb</span>
-                  <button
-                    type="button"
-                    className="btn btn--ghost"
-                    onClick={() => {
-                      setEditingId(e.id)
-                      setEditWeight(e.weight)
-                    }}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn--ghost"
-                    onClick={() => setDeleteId(e.id)}
-                  >
-                    Delete
-                  </button>
-                </span>
+              </button>
+              {open && (
+                <ul className="weight-list weight-week__days">
+                  {group.entries.map((e) => (
+                    <li key={e.id}>
+                      <WeightRow
+                        entry={e}
+                        editing={editingId === e.id}
+                        editWeight={editWeight}
+                        onEditWeightChange={setEditWeight}
+                        onStartEdit={() => {
+                          setEditingId(e.id)
+                          setEditWeight(e.weight)
+                        }}
+                        onSaveEdit={() => handleSaveEdit(e.id)}
+                        onCancelEdit={() => setEditingId(null)}
+                        onDelete={() => setDeleteId(e.id)}
+                      />
+                    </li>
+                  ))}
+                </ul>
               )}
             </li>
-          ))}
+          )
+        })}
       </ul>
 
       <ConfirmDialog
@@ -169,5 +183,61 @@ export function WeightScreen() {
         onCancel={() => setDeleteId(null)}
       />
     </section>
+  )
+}
+
+interface WeightRowProps {
+  entry: WeightEntry
+  editing: boolean
+  editWeight: number | null
+  onEditWeightChange: (value: number | null) => void
+  onStartEdit: () => void
+  onSaveEdit: () => void
+  onCancelEdit: () => void
+  onDelete: () => void
+}
+
+/** One weigh-in: date plus weight, or the inline editor while being edited. */
+function WeightRow({
+  entry,
+  editing,
+  editWeight,
+  onEditWeightChange,
+  onStartEdit,
+  onSaveEdit,
+  onCancelEdit,
+  onDelete,
+}: WeightRowProps) {
+  return (
+    <div className="weight-row card">
+      <span className="weight-row__date">{entry.date}</span>
+      {editing ? (
+        <span className="weight-row__edit">
+          <NumberField
+            value={editWeight}
+            onChange={onEditWeightChange}
+            step={0.1}
+            suffix="lb"
+            ariaLabel={`Edit weight for ${entry.date}`}
+          />
+          <button type="button" className="btn btn--primary" onClick={onSaveEdit}>
+            Save
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={onCancelEdit}>
+            Cancel
+          </button>
+        </span>
+      ) : (
+        <span className="weight-row__actions">
+          <span className="weight-row__weight">{fmtWeight(entry.weight)} lb</span>
+          <button type="button" className="btn btn--ghost" onClick={onStartEdit}>
+            Edit
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={onDelete}>
+            Delete
+          </button>
+        </span>
+      )}
+    </div>
   )
 }

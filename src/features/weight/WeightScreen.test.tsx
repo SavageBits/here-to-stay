@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../../data/db'
 import { WeightScreen } from './WeightScreen'
-import { today } from '../../lib/dates'
+import { startOfWeekISO, subtractDays, today } from '../../lib/dates'
 
 /**
  * Weight tracking acceptance checks (PRD §18): record a weigh-in, see it in the
@@ -59,6 +59,36 @@ describe('WeightScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.getByText('160.0 lb')).toBeInTheDocument())
+  })
+
+  it('collapses older weeks and expands them on demand', async () => {
+    const user = userEvent.setup()
+    // 30 days back is comfortably outside the current week, so it collapses
+    // into the calendar week starting on its own Monday.
+    const oldDate = subtractDays(today(), 30)
+    await db.weightEntries.bulkAdd([
+      { id: 'w1', date: today(), weight: 159.2, createdAt: 't', updatedAt: 't' },
+      { id: 'w2', date: oldDate, weight: 165.0, createdAt: 't', updatedAt: 't' },
+    ])
+    renderScreen()
+
+    // Today stays a loose row; the old weigh-in is hidden behind its week.
+    await waitFor(() => expect(screen.getByText('159.2 lb')).toBeInTheDocument())
+    expect(screen.queryByText('165.0 lb')).not.toBeInTheDocument()
+
+    const week = screen.getByRole('button', { name: /^Week of/ })
+    expect(week).toHaveAttribute('aria-expanded', 'false')
+    expect(within(week).getByText('165.0 avg')).toBeInTheDocument()
+    // The header is labelled with the week's Monday, not the weigh-in's date.
+    expect(within(week).getByText(`Week of ${startOfWeekISO(oldDate)}`)).toBeInTheDocument()
+
+    await user.click(week)
+    expect(week).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('165.0 lb')).toBeInTheDocument()
+    expect(screen.getByText(oldDate)).toBeInTheDocument()
+
+    await user.click(week)
+    expect(screen.queryByText('165.0 lb')).not.toBeInTheDocument()
   })
 
   it('deletes a weigh-in after confirmation', async () => {

@@ -384,6 +384,36 @@ h1 {
   font-size: 0.85rem;
 }
 
+/* Collapsed week header — a full-width button that looks like a row. */
+.weight-week {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.weight-week__summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.weight-week__chevron {
+  color: var(--muted);
+  width: 1rem;
+  text-align: center;
+}
+
+/* Expanded days sit indented under their week. */
+.weight-week__days {
+  margin-left: 1rem;
+}
+
 /* ---- Dashboard ---- */
 .dashboard__today {
   margin: 0 0 0.75rem;

@@ -6,7 +6,7 @@
  * independent of time-of-day and timezone drift within a day.
  */
 
-import { differenceInCalendarDays, format, parseISO, subDays } from 'date-fns'
+import { differenceInCalendarDays, format, parseISO, startOfWeek, subDays } from 'date-fns'
 import type { DateISO, Timestamp } from '../domain/types'
 
 /** Format a `Date` as a local `YYYY-MM-DD` calendar-date string. */
@@ -27,6 +27,19 @@ export function fromDateISO(date: DateISO): Date {
 /** Return the calendar date `n` days before the given date (as `YYYY-MM-DD`). */
 export function subtractDays(date: DateISO, n: number): DateISO {
   return toDateISO(subDays(fromDateISO(date), n))
+}
+
+/** Return the calendar date `n` days after the given date (as `YYYY-MM-DD`). */
+export function addDays(date: DateISO, n: number): DateISO {
+  return toDateISO(subDays(fromDateISO(date), -n))
+}
+
+/**
+ * The Monday on or before the given date, as `YYYY-MM-DD`. Weeks run
+ * Monday–Sunday regardless of locale, so history groupings stay stable.
+ */
+export function startOfWeekISO(date: DateISO): DateISO {
+  return toDateISO(startOfWeek(fromDateISO(date), { weekStartsOn: 1 }))
 }
 
 /**
