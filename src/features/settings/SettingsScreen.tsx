@@ -3,7 +3,8 @@
  */
 
 import type { AfterExerciseBehavior } from '../../domain/entities'
-import { setAfterExercise } from '../../data/repositories/settingsRepo'
+import { NumberField } from '../../components/NumberField'
+import { setAfterExercise, setDefaultReps } from '../../data/repositories/settingsRepo'
 import { useSettings } from '../../hooks/useSettings'
 import { timestampToLocalDateTime } from '../../lib/dates'
 import { BackupCard } from './BackupCard'
@@ -51,6 +52,20 @@ export function SettingsScreen() {
             </label>
           ))}
         </div>
+      </div>
+
+      <div className="card">
+        <h2 className="card__title">Default reps</h2>
+        <NumberField
+          ariaLabel="Default reps"
+          value={settings.defaultReps ?? 12}
+          min={1}
+          suffix="reps"
+          onChange={(v) => {
+            if (v !== null && v >= 1) void setDefaultReps(v)
+          }}
+        />
+        <p className="settings-option__hint">Pre-filled for every set of every exercise.</p>
       </div>
 
       <BackupCard />

@@ -134,6 +134,8 @@ export type AfterExerciseBehavior = 'list' | 'next'
 export interface AppSettings {
   id: 'app'
   afterExercise: AfterExerciseBehavior
+  /** Reps pre-filled for each new set, for all exercises. Absent = 12. */
+  defaultReps?: number
   /**
    * When the user last exported a JSON backup, so the app can nudge them to
    * back up their local-only data. `null`/absent = never backed up.

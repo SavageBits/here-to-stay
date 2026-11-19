@@ -1,7 +1,7 @@
 /**
  * Focused single-exercise logging view (redesign): the screen is devoted to one
  * exercise. A large "Set N" indicator shows which set is being recorded, a huge
- * reps field (default 12) is the primary input, and the weight is secondary
+ * reps field (default from Settings, 12 initially) is the primary input, and the weight is secondary
  * (pre-filled to target/last). Tapping Save records the current set IN PLACE and
  * the indicator advances to the next set — no rows are appended or shifted.
  * Recorded sets are shown compactly (read-only) with a tap-to-edit affordance.
@@ -10,6 +10,7 @@
 import { useState } from 'react'
 import { NumberField } from '../../components/NumberField'
 import { DEFAULT_REPS } from '../../domain/workoutBuilder'
+import { useSettings } from '../../hooks/useSettings'
 import type { ExerciseSet, WorkoutExercise } from '../../domain/entities'
 import { timestampToLocalDate } from '../../lib/dates'
 import { useLastExerciseSession } from '../history/useHistory'
@@ -46,7 +47,11 @@ export function FocusedExercise({
   const defaultWeight = lastWeight ?? exercise.targetWeightSnapshot
 
   // Draft for the set currently being entered (in place — never appended).
-  const [reps, setReps] = useState<number | null>(DEFAULT_REPS)
+  // Reps draft: `undefined` = untouched, so it tracks the configured default
+  // (which may still be loading); once edited it holds the user's value.
+  const defaultReps = useSettings().defaultReps ?? DEFAULT_REPS
+  const [repsDraft, setReps] = useState<number | null | undefined>(undefined)
+  const reps = repsDraft === undefined ? defaultReps : repsDraft
   const [weight, setWeight] = useState<number | null>(defaultWeight)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [showLast, setShowLast] = useState(false)
@@ -56,9 +61,9 @@ export function FocusedExercise({
   const lastSession = useLastExerciseSession(exercise.exerciseId, exercise.workoutSessionId)
 
   async function handleSave() {
-    await onRecordSet(weight, reps ?? DEFAULT_REPS)
+    await onRecordSet(weight, reps ?? defaultReps)
     // Reset the draft for the NEXT set in place. Weight carries forward.
-    setReps(DEFAULT_REPS)
+    setReps(undefined)
     setWeight(weight)
     // Auto-start the rest timer if this exercise has one configured.
     if (restSeconds && restSeconds > 0) timer.start(restSeconds)

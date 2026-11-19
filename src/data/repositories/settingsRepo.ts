@@ -11,6 +11,7 @@ import { nowTimestamp } from '../../lib/dates'
 export const DEFAULT_SETTINGS: AppSettings = {
   id: 'app',
   afterExercise: 'list',
+  defaultReps: 12,
   lastBackupAt: null,
   updatedAt: '',
 }
@@ -32,6 +33,15 @@ export async function setAfterExercise(
   await db.settings.put({
     ...(await getSettings(db)),
     afterExercise: behavior,
+    updatedAt: nowTimestamp(),
+  })
+}
+
+/** Update the default number of reps pre-filled for new sets. */
+export async function setDefaultReps(reps: number, db: HealthDB = defaultDb): Promise<void> {
+  await db.settings.put({
+    ...(await getSettings(db)),
+    defaultReps: Math.max(1, Math.round(reps)),
     updatedAt: nowTimestamp(),
   })
 }
