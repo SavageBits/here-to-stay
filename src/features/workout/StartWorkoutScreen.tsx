@@ -55,7 +55,8 @@ export function StartWorkoutScreen() {
   async function handleStart() {
     setStarting(true)
     const { session } = await startSession(workoutType)
-    navigate(`/workout/${session.id}`, { replace: true })
+    // focusFirst: open straight into the first exercise (skip the list).
+    navigate(`/workout/${session.id}`, { replace: true, state: { focusFirst: true } })
   }
 
   return (

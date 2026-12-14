@@ -6,7 +6,7 @@
  */
 
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { useSettings } from '../../hooks/useSettings'
 import {
@@ -27,7 +27,12 @@ export function WorkoutScreen() {
   const navigate = useNavigate()
   const loaded = useSession(sessionId)
   const settings = useSettings()
-  const [focusIndex, setFocusIndex] = useState<number | null>(null)
+  // A freshly started workout opens straight into its first exercise; the
+  // list stays reachable via "← Exercises".
+  const location = useLocation()
+  const [focusIndex, setFocusIndex] = useState<number | null>(
+    (location.state as { focusFirst?: boolean } | null)?.focusFirst ? 0 : null,
+  )
   const [confirmComplete, setConfirmComplete] = useState(false)
   const [confirmAbandon, setConfirmAbandon] = useState(false)
   const [completing, setCompleting] = useState(false)
