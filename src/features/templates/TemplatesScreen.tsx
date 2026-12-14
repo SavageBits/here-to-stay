@@ -13,10 +13,12 @@ import {
   addExerciseToTemplate,
   removeExerciseFromTemplate,
   reorderTemplateExercises,
+  setTemplateRepGoal,
   setTemplateRestSeconds,
   setTemplateTargetWeight,
 } from '../../data/repositories/templateRepo'
 import { renameExercise } from '../../data/repositories/exerciseRepo'
+import { useSettings } from '../../hooks/useSettings'
 import { fmtWeight } from '../weight/format'
 import { useReaddableExercises, useTemplate, type TemplateRow } from './useTemplate'
 import type { ReaddableExercise } from '../../data/repositories/templateRepo'
@@ -191,6 +193,7 @@ interface RowProps {
 }
 
 function TemplateExerciseRow({ row, isFirst, isLast, onMoveUp, onMoveDown, onRemove }: RowProps) {
+  const defaultReps = useSettings().defaultReps ?? 12
   const { templateExercise: te, exercise } = row
   const [editingName, setEditingName] = useState(false)
   const [name, setName] = useState(exercise.name)
@@ -250,6 +253,17 @@ function TemplateExerciseRow({ row, isFirst, isLast, onMoveUp, onMoveDown, onRem
             suffix="lb"
             placeholder="bodyweight"
             ariaLabel={`Target weight for ${exercise.name}`}
+          />
+        </div>
+        <div className="template-row__target">
+          <NumberField
+            label="Rep goal"
+            value={te.repGoal ?? null}
+            onChange={(v) => setTemplateRepGoal(te.id, v !== null && v >= 1 ? v : null)}
+            suffix="reps"
+            min={1}
+            placeholder={String(defaultReps)}
+            ariaLabel={`Rep goal for ${exercise.name}`}
           />
         </div>
         <div className="template-row__target">

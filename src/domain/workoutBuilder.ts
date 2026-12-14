@@ -23,6 +23,8 @@ export interface TemplateExerciseView {
   targetWeight: number | null
   /** Per-exercise rest-timer seconds; `null`/absent = no rest timer. */
   restSeconds?: number | null
+  /** Per-exercise rep goal override; `null`/absent = use the default. */
+  repGoal?: number | null
 }
 
 /** The relevant outcome of an exercise in the previous session. */
@@ -46,6 +48,7 @@ export interface DraftExercise {
   sortOrder: number
   targetWeightSnapshot: number | null
   restSecondsSnapshot: number | null
+  repGoalSnapshot: number
   sets: DraftSet[]
 }
 
@@ -62,6 +65,7 @@ export function buildSessionFromPrevious(
   type: WorkoutType,
   currentTemplate: TemplateExerciseView[],
   previousSession: PreviousExerciseResult[] | null,
+  defaultReps: number = DEFAULT_REPS,
 ): NewWorkoutSessionDraft {
   const previousByExercise = new Map(
     (previousSession ?? []).map((p) => [p.exerciseId, p]),
@@ -81,6 +85,7 @@ export function buildSessionFromPrevious(
       sortOrder: t.sortOrder,
       targetWeightSnapshot: target,
       restSecondsSnapshot: t.restSeconds ?? null,
+      repGoalSnapshot: t.repGoal ?? defaultReps,
       // No sets are seeded: the focused logging view starts at "Set 1" and the
       // user records each set explicitly. Reps still default to 12 (DEFAULT_REPS)
       // in the UI when recording (PRD §7.5, §8.1).

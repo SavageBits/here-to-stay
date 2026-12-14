@@ -57,6 +57,7 @@ export async function getTemplateExerciseViews(
       sortOrder: row.sortOrder,
       targetWeight: row.targetWeight,
       restSeconds: row.restSeconds ?? null,
+      repGoal: row.repGoal ?? null,
     })
   }
   return views
@@ -219,6 +220,18 @@ export async function setTemplateRestSeconds(
 ): Promise<void> {
   await db.templateExercises.update(templateExerciseId, {
     restSeconds,
+    updatedAt: nowTimestamp(),
+  })
+}
+
+/** Set a per-exercise rep goal override; `null` = use the Default reps setting. */
+export async function setTemplateRepGoal(
+  templateExerciseId: string,
+  repGoal: number | null,
+  db: HealthDB = defaultDb,
+): Promise<void> {
+  await db.templateExercises.update(templateExerciseId, {
+    repGoal: repGoal === null ? null : Math.max(1, Math.round(repGoal)),
     updatedAt: nowTimestamp(),
   })
 }

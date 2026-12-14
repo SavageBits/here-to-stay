@@ -221,3 +221,56 @@ describe('evaluateProgression — full 55 -> 60 -> 60 -> 65 sequence (PRD §9.4)
     expect(s3.nextTargetWeight).toBe(65)
   })
 })
+
+describe('evaluateProgression — configurable rep goal and target following', () => {
+  it('a 6-rep goal succeeds with 3x6 and advances +5', () => {
+    const out = evaluateProgression({
+      targetWeight: 100,
+      sets: [set(100, 6), set(100, 6), set(100, 7)],
+      skipped: false,
+      repGoal: 6,
+    })
+    expect(out.successful).toBe(true)
+    expect(out.nextTargetWeight).toBe(105)
+  })
+
+  it('leg press: 320x8, 320x9, 360x7 with goal 8 => target follows to 320', () => {
+    const out = evaluateProgression({
+      targetWeight: 230,
+      sets: [set(320, 8), set(320, 9), set(360, 7)],
+      skipped: false,
+      repGoal: 8,
+    })
+    expect(out.successful).toBe(false)
+    expect(out.nextTargetWeight).toBe(320)
+  })
+
+  it('does not follow when fewer than half the sets met the goal', () => {
+    const out = evaluateProgression({
+      targetWeight: 230,
+      sets: [set(360, 8), set(320, 5), set(320, 5)],
+      skipped: false,
+      repGoal: 8,
+    })
+    expect(out.nextTargetWeight).toBe(230)
+  })
+
+  it('never lowers the target', () => {
+    const out = evaluateProgression({
+      targetWeight: 300,
+      sets: [set(250, 12), set(250, 12)],
+      skipped: false,
+    })
+    expect(out.nextTargetWeight).toBe(300)
+  })
+
+  it('is idempotent when following', () => {
+    const input = {
+      targetWeight: 230,
+      sets: [set(320, 8), set(320, 9), set(360, 7)],
+      skipped: false,
+      repGoal: 8,
+    }
+    expect(evaluateProgression(input)).toEqual(evaluateProgression(input))
+  })
+})

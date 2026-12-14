@@ -1,7 +1,7 @@
 /**
  * Focused single-exercise logging view (redesign): the screen is devoted to one
  * exercise. A large "Set N" indicator shows which set is being recorded, a huge
- * reps field (default from Settings, 12 initially) is the primary input, and the weight is secondary
+ * reps field (this exercise's rep goal, else the Settings default) is the primary input, and the weight is secondary
  * (pre-filled to target/last). Tapping Save records the current set IN PLACE and
  * the indicator advances to the next set — no rows are appended or shifted.
  * Recorded sets are shown compactly (read-only) with a tap-to-edit affordance.
@@ -49,7 +49,8 @@ export function FocusedExercise({
   // Draft for the set currently being entered (in place — never appended).
   // Reps draft: `undefined` = untouched, so it tracks the configured default
   // (which may still be loading); once edited it holds the user's value.
-  const defaultReps = useSettings().defaultReps ?? DEFAULT_REPS
+  const settingsReps = useSettings().defaultReps ?? DEFAULT_REPS
+  const defaultReps = exercise.repGoalSnapshot ?? settingsReps
   const [repsDraft, setReps] = useState<number | null | undefined>(undefined)
   const reps = repsDraft === undefined ? defaultReps : repsDraft
   const [weight, setWeight] = useState<number | null>(defaultWeight)

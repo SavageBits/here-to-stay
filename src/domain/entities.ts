@@ -71,6 +71,8 @@ export interface WorkoutTemplateExercise {
    * = no rest timer for this exercise. Added in schema v3 (optional field).
    */
   restSeconds?: number | null
+  /** Per-exercise rep goal override; `null`/absent = use the Default reps setting. */
+  repGoal?: number | null
   createdAt: Timestamp
   updatedAt: Timestamp
 }
@@ -104,6 +106,12 @@ export interface WorkoutExercise {
   targetWeightSnapshot: number | null
   /** Rest-timer seconds for this exercise this session; `null`/absent = none. */
   restSecondsSnapshot?: number | null
+  /**
+   * Rep goal in force this session (override or Default reps at start). Drives
+   * the set pre-fill and progression; absent on older sessions (= 12 for
+   * progression, the live Default reps for pre-fill).
+   */
+  repGoalSnapshot?: number | null
   /** Whether the user marked this exercise done (vs skipped/incomplete). */
   completed: boolean
   /**

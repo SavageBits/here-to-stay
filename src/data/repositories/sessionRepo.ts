@@ -22,6 +22,8 @@ import {
 } from '../../domain/workoutBuilder'
 import { newId } from '../../lib/ids'
 import { nowTimestamp } from '../../lib/dates'
+import { DEFAULT_REPS } from '../../domain/workoutBuilder'
+import { getSettings } from './settingsRepo'
 import { getTemplateExerciseViews } from './templateRepo'
 
 /** A fully-loaded session for the UI: session + its exercises + their sets. */
@@ -62,7 +64,8 @@ export async function startSession(
 ): Promise<LoadedSession> {
   const template = await getTemplateExerciseViews(type, db)
   const previous = await previousResults(type, db)
-  const draft = buildSessionFromPrevious(type, template, previous)
+  const { defaultReps } = await getSettings(db)
+  const draft = buildSessionFromPrevious(type, template, previous, defaultReps ?? DEFAULT_REPS)
   const ts = nowTimestamp()
 
   const session: WorkoutSession = {
@@ -93,6 +96,7 @@ export async function startSession(
           sortOrder: d.sortOrder,
           targetWeightSnapshot: d.targetWeightSnapshot,
           restSecondsSnapshot: d.restSecondsSnapshot,
+          repGoalSnapshot: d.repGoalSnapshot,
           completed: false,
           progressionAchieved: null,
           nextTargetWeight: null,
@@ -255,6 +259,7 @@ export async function recomputeSession(
           targetWeight: we.targetWeightSnapshot,
           sets: setResults,
           skipped: !we.completed,
+          repGoal: we.repGoalSnapshot ?? undefined,
         })
 
         await db.workoutExercises.update(we.id, {
@@ -266,7 +271,7 @@ export async function recomputeSession(
         // Advance the template's current target on success so the next session
         // suggests the new weight. Idempotent: we SET it to the derived target,
         // never add to it.
-        if (outcome.successful) {
+        if (outcome.nextTargetWeight !== we.targetWeightSnapshot) {
           const session = await db.workoutSessions.get(sessionId)
           if (session) {
             const template = await db.workoutTemplates

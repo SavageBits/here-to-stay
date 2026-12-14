@@ -326,6 +326,12 @@ next_target_weight = current_target_weight
 
 Do not reduce the target automatically.
 
+### Configurable rep goal and target following
+
+The 12-rep goal is configurable: each exercise may set its own rep goal; otherwise the "Default reps" setting applies. The goal in force is snapshotted onto each workout exercise when the session starts, so re-evaluating a past session is deterministic.
+
+When a session is not fully successful, the target still follows what was actually lifted: if at least half the sets reached the rep goal at or above the target, the next target is the lowest weight among those sets (when higher than the current target). The target is never reduced.
+
 The user may use less weight during a difficult session, but the target remains unchanged until achieved.
 
 ---

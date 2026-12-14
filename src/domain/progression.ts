@@ -8,7 +8,11 @@
 
 import type { SetResult } from './types'
 
-/** Rep goal each set must meet to count toward progression (PRD §8.1, §9.2). */
+/**
+ * Fallback rep goal each set must meet to count toward progression (PRD §8.1,
+ * §9.2). The real goal is configurable: a per-exercise override, else the
+ * "Default reps" setting, snapshotted onto each workout exercise.
+ */
 export const TARGET_REP_GOAL = 12
 
 /** Amount the target advances on a successful session (PRD §9.1). */
@@ -21,6 +25,8 @@ export interface ProgressionInput {
   sets: SetResult[]
   /** True if the user skipped the exercise entirely (PRD §16.13). */
   skipped: boolean
+  /** Reps every set must reach to count; defaults to `TARGET_REP_GOAL`. */
+  repGoal?: number
 }
 
 export interface ProgressionOutcome {
@@ -44,7 +50,7 @@ function isWeighted(targetWeight: number | null): targetWeight is number {
  *   - the exercise was not skipped,
  *   - it is weighted (positive target),
  *   - at least one set was completed,
- *   - every set has reps >= 12,
+ *   - every set has reps >= the rep goal (default 12),
  *   - every set weight >= the current target.
  *
  * On success the next target is `max(target + 5, highest weight used)`. Because
@@ -55,6 +61,7 @@ function isWeighted(targetWeight: number | null): targetWeight is number {
  */
 export function evaluateProgression(input: ProgressionInput): ProgressionOutcome {
   const { targetWeight, sets, skipped } = input
+  const repGoal = input.repGoal ?? TARGET_REP_GOAL
 
   if (skipped) {
     return {
@@ -81,7 +88,7 @@ export function evaluateProgression(input: ProgressionInput): ProgressionOutcome
     }
   }
 
-  const everySetReachesReps = sets.every((s) => s.reps >= TARGET_REP_GOAL)
+  const everySetReachesReps = sets.every((s) => s.reps >= repGoal)
   const everySetAtOrAboveTarget = sets.every((s) => (s.weight ?? 0) >= targetWeight)
   const successful = everySetReachesReps && everySetAtOrAboveTarget
 
@@ -95,13 +102,29 @@ export function evaluateProgression(input: ProgressionInput): ProgressionOutcome
     const nextTargetWeight = Math.max(steppedTarget, highestWeight)
     const reason =
       nextTargetWeight > steppedTarget
-        ? `All sets >= ${TARGET_REP_GOAL} reps; heaviest full set was ${highestWeight} lb — target advances to ${nextTargetWeight} lb.`
-        : `All sets >= ${TARGET_REP_GOAL} reps at >= ${targetWeight} lb — target advances by ${PROGRESSION_INCREMENT_LB} lb.`
+        ? `All sets >= ${repGoal} reps; heaviest full set was ${highestWeight} lb — target advances to ${nextTargetWeight} lb.`
+        : `All sets >= ${repGoal} reps at >= ${targetWeight} lb — target advances by ${PROGRESSION_INCREMENT_LB} lb.`
     return { successful: true, nextTargetWeight, reason }
+  }
+
+  // Not a full success, but the user may still have lifted real weight for the
+  // rep goal (e.g. a 3x6 cut: 320x8, 320x9, 360x7 with a goal of 8). The target
+  // follows what was actually lifted: the lowest weight among the sets that met
+  // the goal at/above target — provided at least half the sets did. Never lowers.
+  const qualifying = sets.filter((s) => s.reps >= repGoal && (s.weight ?? 0) >= targetWeight)
+  if (qualifying.length > 0 && qualifying.length * 2 >= sets.length) {
+    const lifted = Math.min(...qualifying.map((s) => s.weight ?? 0))
+    if (lifted > targetWeight) {
+      return {
+        successful: false,
+        nextTargetWeight: lifted,
+        reason: `${qualifying.length} of ${sets.length} sets reached ${repGoal} reps at >= ${lifted} lb — target follows to ${lifted} lb.`,
+      }
+    }
   }
 
   const reason = !everySetAtOrAboveTarget
     ? 'A set was below the target weight — target retained.'
-    : `A set was below ${TARGET_REP_GOAL} reps — target retained.`
+    : `A set was below ${repGoal} reps — target retained.`
   return { successful: false, nextTargetWeight: targetWeight, reason }
 }

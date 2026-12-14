@@ -65,7 +65,7 @@ export function SettingsScreen() {
             if (v !== null && v >= 1) void setDefaultReps(v)
           }}
         />
-        <p className="settings-option__hint">Pre-filled for every set of every exercise.</p>
+        <p className="settings-option__hint">Pre-filled for every set, and the rep goal each set must reach for the target weight to progress. An exercise can override it in Workouts.</p>
       </div>
 
       <BackupCard />
