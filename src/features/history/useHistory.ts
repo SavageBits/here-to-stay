@@ -57,7 +57,7 @@ export function useSessionDetail(
 }
 
 /**
- * The single most recent COMPLETED occurrence of an exercise, for the at-a-glance
+ * The single most recent COMPLETED occurrence of an exercise that has logged sets, for the at-a-glance
  * "last time" panel in the focused logging view. `null` when the exercise has
  * never been completed before. Excludes `excludeSessionId` so the in-progress
  * workout never shows itself as its own "last session".
@@ -83,6 +83,8 @@ export function useLastExerciseSession(
         .where('workoutExerciseId')
         .equals(we.id)
         .sortBy('setNumber')
+      // Skipped in that session (nothing logged) — keep looking further back.
+      if (sets.length === 0) continue
       best = { workoutExercise: we, sets, session }
     }
     return best
