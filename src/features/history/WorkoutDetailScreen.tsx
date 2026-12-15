@@ -71,10 +71,14 @@ export function WorkoutDetailScreen() {
           {ex.completed && ex.targetWeightSnapshot !== null && (
             <p
               className={`detail-exercise__result ${
-                ex.progressionAchieved ? 'result--up' : 'result--flat'
+                ex.nextTargetWeight !== null && ex.nextTargetWeight > ex.targetWeightSnapshot
+                  ? 'result--up'
+                  : 'result--flat'
               }`}
             >
-              {ex.progressionAchieved
+              {/* Judge by the target actually produced, not just "full success":
+                  the target can also follow the weight lifted. */}
+              {ex.nextTargetWeight !== null && ex.nextTargetWeight > ex.targetWeightSnapshot
                 ? `Target advanced: ${fmtWeight(ex.targetWeightSnapshot)} → ${fmtWeight(ex.nextTargetWeight)} lb`
                 : `Target retained: ${fmtWeight(ex.targetWeightSnapshot)} lb`}
             </p>
