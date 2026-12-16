@@ -258,11 +258,14 @@ export async function recomputeSession(
         const outcome = evaluateProgression({
           targetWeight: we.targetWeightSnapshot,
           sets: setResults,
-          skipped: !we.completed,
+          skipped: !we.completed || sets.length === 0,
           repGoal: we.repGoalSnapshot ?? undefined,
         })
 
         await db.workoutExercises.update(we.id, {
+          // An exercise with no sets is skipped, whether or not "Done with
+          // Exercise" was tapped — so history shows the Skipped badge.
+          ...(sets.length === 0 ? { completed: false } : {}),
           progressionAchieved: outcome.successful,
           nextTargetWeight: outcome.nextTargetWeight,
           updatedAt: ts,
